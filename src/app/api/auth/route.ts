@@ -1,22 +1,29 @@
 import { NextResponse } from "next/server";
+import { SESSION_COOKIE, SESSION_SECONDS, createSession, getPasswordHash, verifyPassword } from "@/lib/session";
 
 export async function POST(req: Request) {
-  const { password } = await req.json();
-  const secret = process.env.AUTH_SECRET;
+  const body = await req.json().catch(() => null);
+  const password = body?.password;
 
-  if (!secret) {
-    return NextResponse.json({ error: "系統尚未設定密碼（AUTH_SECRET）" }, { status: 503 });
+  let hash: string | null;
+  try {
+    hash = await getPasswordHash();
+  } catch {
+    return NextResponse.json({ error: "資料庫連線失敗" }, { status: 503 });
   }
-  if (password !== secret) {
+  if (!hash) {
+    return NextResponse.json({ error: "系統尚未設定密碼" }, { status: 503 });
+  }
+  if (typeof password !== "string" || password.length > 200 || !(await verifyPassword(password, hash))) {
     return NextResponse.json({ error: "密碼錯誤" }, { status: 401 });
   }
 
   const res = NextResponse.json({ ok: true });
-  res.cookies.set("yyt_session", secret, {
+  res.cookies.set(SESSION_COOKIE, createSession(hash), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: SESSION_SECONDS,
     path: "/",
   });
   return res;
@@ -24,6 +31,6 @@ export async function POST(req: Request) {
 
 export async function DELETE() {
   const res = NextResponse.json({ ok: true });
-  res.cookies.delete("yyt_session");
+  res.cookies.delete(SESSION_COOKIE);
   return res;
 }

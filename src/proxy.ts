@@ -1,17 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { SESSION_COOKIE, isValidSession } from "@/lib/session";
 
 // Reachable without signing in. Everything else needs a valid session cookie.
 const PUBLIC_PATHS = new Set(["/login", "/api/auth"]);
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (PUBLIC_PATHS.has(pathname)) return NextResponse.next();
-
-  // A missing AUTH_SECRET must lock the system, never open it
-  const secret = process.env.AUTH_SECRET;
-  const session = request.cookies.get("yyt_session")?.value;
-  if (secret && session === secret) return NextResponse.next();
+  if (await isValidSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "請先登入" }, { status: 401 });

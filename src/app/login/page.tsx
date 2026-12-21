@@ -23,7 +23,7 @@ export default function LoginPage() {
       router.push("/");
       router.refresh();
     } else {
-      setError("密碼錯誤，請再試一次");
+      setError(res.status === 401 ? "密碼錯誤，請再試一次" : "系統目前無法登入，請聯絡管理員");
       setLoading(false);
     }
   };

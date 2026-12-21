@@ -4,7 +4,10 @@ export async function POST(req: Request) {
   const { password } = await req.json();
   const secret = process.env.AUTH_SECRET;
 
-  if (!secret || password !== secret) {
+  if (!secret) {
+    return NextResponse.json({ error: "系統尚未設定密碼（AUTH_SECRET）" }, { status: 503 });
+  }
+  if (password !== secret) {
     return NextResponse.json({ error: "密碼錯誤" }, { status: 401 });
   }
 
